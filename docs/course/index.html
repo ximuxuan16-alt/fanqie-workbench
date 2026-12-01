@@ -11,6 +11,13 @@
 <script>
 'use strict';
 const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Local video playback keeps the original training recording on the teacher's device.
+if(!$('#video-review')){
+document.querySelector('.actions').insertAdjacentHTML('afterbegin','<button data-open="video-review">视频</button>');
+document.body.insertAdjacentHTML('beforeend',`<dialog id="video-review"><div class="modal-head"><h2>培训视频回看</h2><button data-close>关闭</button></div><p>选择你之前录制的《番茄漫画培训视频.mp4》，可以在课件里直接播放。文件只在本机读取，不会上传。</p><label class="field">选择本地视频<input id="local-video-file" type="file" accept="video/*"></label><video id="training-video" controls playsinline style="display:block;width:100%;max-height:48vh;background:#15182d;border-radius:10px"></video><p class="muted">视频是早期工作台版本，实际操作以当前工作台为准。以下为大致复习位置。</p><div class="flow">${[['素材与参考',0],['工作台操作',270],['提示词与分镜',540],['错图案例',720],['位置与连续性',900],['成品检查',1080],['修改与交稿',1260]].map(([t,n])=>`<button data-video-time="${n}">${t}</button>`).join('')}</div><p class="muted">关闭视频面板会暂停播放；刷新后需要重新选择文件。</p></dialog>`);
+}
+$('#training-video').removeAttribute('src');
+let localVideoUrl='';$('#local-video-file').addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;if(localVideoUrl)URL.revokeObjectURL(localVideoUrl);localVideoUrl=URL.createObjectURL(file);$('#training-video').src=localVideoUrl;$('#training-video').load()});$('#video-review').addEventListener('close',()=>$('#training-video').pause());document.addEventListener('click',e=>{const b=e.target.closest('[data-video-time]');if(!b)return;const v=$('#training-video');if(!v.getAttribute('src')){toast('请先选择本地培训视频');return}if(!Number.isFinite(v.duration)){toast('视频正在读取，请稍后再选');return}v.currentTime=Math.min(Number(b.dataset.videoTime),v.duration);v.play().catch(()=>toast('请点击视频播放按钮'))});
 let data={duration:180,deadline:'待老师确认',materialUrl:'',groups:Array.from({length:7},(_,i)=>({size:i===6?5:4,episode:'待分配',members:'',tool:''}))};try{const saved=JSON.parse(localStorage.getItem('fanqie-classroom-v1')||'null');if(saved&&Array.isArray(saved.groups)&&saved.groups.length===7)data={...data,...saved}}catch{}
 function persist(){try{localStorage.setItem('fanqie-classroom-v1',JSON.stringify(data));return true}catch{toast('浏览器无法保存，请下载分组表留存');return false}}
 const cards=items=>`<div class="grid ${items.length===3?'three':''}">${items.map(([title,body,cls=''])=>`<section class="card ${cls}"><h3>${title}</h3>${body}</section>`).join('')}</div>`;
